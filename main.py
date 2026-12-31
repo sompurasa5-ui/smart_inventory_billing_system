@@ -1,29 +1,37 @@
-import Database 
-from Customers import Customers
-from Products import Products
-from Sales import Sales
+import os
+import psycopg2
+from psycopg2.extras import RealDictCursor
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
+app = FastAPI()
 
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
-def main_menu():
-    while True:
-        print("1. Customer Management")
-        print("2. Product Management")
-        print("3. Sales Management")
-        print("4. Exit Application")
-        Choice = input("Select an option: ")
-        if Choice == "1":
-            Customers.customer_menu()
-        elif Choice == "2":
-            Products.product_menu()
-        elif Choice == "3":
-            Sales.sale_menu()
-        elif Choice == "4":
-            print("Existing Application..")
-            break 
-        else:
-            print("Invalid choice. Please try again")
-            
+def get_db_connection():
+    return psycopg2.connect(
+        host=os.environ.get("DB_HOST"),
+        database=os.environ.get("DB_NAME"),
+        user=os.environ.get("DB_USER"),
+        password=os.environ.get("DB_PASS"),
+        port=os.environ.get("DB_PORT", "5432")
+    )
 
-if __name__ == "__main__":
-    main_menu()
+@app.get("/")
+def home():
+    return {"message": "Smart Inventory & Billing API is live on Vercel!"}
+
+@app.get("/api/customers")
+def get_customers():
+    conn = get_db_connection()
+    cur = conn.cursor(cursor_factory=RealDictCursor)
+    cur.execute("SELECT * FROM customers;")
+    rows = cur.fetchall()
+    cur.close()
+    conn.close()
+    return rows
